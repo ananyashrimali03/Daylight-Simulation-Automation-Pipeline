@@ -1,0 +1,1459 @@
+<div id="panel-parallel" class="tab-panel" role="tabpanel" aria-labelledby="tab-parallel-btn">
+<section class="panel pc-intro-banner">
+<h2>Parallel coordinates</h2>
+<p class="note">Each line is one simulation run. Summary metrics above the chart update with filters. Drag vertically on a numeric axis to band-filter; short click clears that axis. Use the façade slider under the chart to isolate an orientation. Thresholds are illustrative (sDA ≥ 55%, ASE ≤ 20%).</p>
+</section>
+<div class="pc-card" id="pc-root">
+  <div class="pc-topbar">
+    <span class="pc-topbar-left">Input parameters</span>
+    <span class="pc-topbar-rule" aria-hidden="true"></span>
+    <span class="pc-topbar-right">Outputs &amp; performance</span>
+  </div>
+  <div class="pc-stats-above">
+    <div class="pc-stats-above-head">
+      <span class="pc-stats-above-title">Brushed subset</span>
+      <div class="pc-stats-above-right">
+        <button type="button" class="pc-refresh-btn" id="pc-refresh" title="Clear axis brushes and façade filter">Refresh</button>
+        <span class="pc-count-pill" id="pc-count-pill">0 / 0 brushed</span>
+      </div>
+    </div>
+    <div class="pc-stats-grid" id="pc-stats-grid"></div>
+  </div>
+  <div class="pc-svg-scroll">
+    <svg id="pc-svg" class="pc-svg" aria-label="Parallel coordinates"></svg>
+  </div>
+  <div class="pc-orient-block" id="pc-orient-block" hidden>
+    <div class="pc-orient-head">
+      <span class="pc-orient-title">Façade orientation</span>
+      <span class="pc-orient-current" id="pc-orient-current" aria-live="polite">All</span>
+    </div>
+    <div class="pc-orient-rail-wrap">
+      <div class="pc-orient-rail" id="pc-orient-rail" aria-hidden="true"></div>
+      <input type="range" class="pc-orient-slider" id="pc-orient-slider" min="0" max="0" value="0" step="1" aria-label="Filter by façade orientation" />
+    </div>
+    <div class="pc-orient-ticks" id="pc-orient-ticks"></div>
+  </div>
+  <div class="pc-legend-row">
+    <div class="pc-legend-swatches" id="pc-legend-swatches"></div>
+    <span class="pc-hint">Drag axis bands to filter</span>
+    <button type="button" class="pc-reset-btn" id="pc-reset">Reset filters</button>
+  </div>
+  <div class="pc-results-card pc-photo-section">
+    <div class="pc-results-head">
+      <h3 class="pc-results-title">Simulation renders</h3>
+      <span class="pc-count-pill pc-count-pill--sm" id="pc-photo-count">0</span>
+    </div>
+    <div id="pc-photo-grid" class="pc-photo-grid"></div>
+  </div>
+  <div class="pc-results-card">
+    <div class="pc-results-head">
+      <h3 class="pc-results-title">Top brushed runs</h3>
+      <span class="pc-count-pill pc-count-pill--sm" id="pc-results-count">0</span>
+    </div>
+    <div id="pc-results-list" class="pc-results-list"></div>
+  </div>
+</div>
+</div>
+<style id="pc-styles">
+.pc-intro-banner { margin-bottom: 0.75rem; }
+.pc-card {
+  --pc-bg: #f4f1eb;
+  --pc-surface: #ffffff;
+  --pc-surface2: #ede9e1;
+  --pc-border: #d0c9bc;
+  --pc-ink: #1c1814;
+  --pc-ink2: #3a342d;
+  --pc-ink3: #6b6055;
+  --pc-ink4: #9e9488;
+  --pc-gold: #b8651a;
+  --pc-blue: #1e3f6e;
+  --pc-green: #1a6b42;
+  --pc-red: #8b2020;
+  --pc-teal: #14635a;
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 1.5rem;
+  color: var(--pc-ink);
+}
+.pc-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pc-ink3);
+}
+.pc-topbar-left { flex: 0 0 auto; color: var(--pc-ink2); }
+.pc-topbar-right { flex: 0 0 auto; color: var(--pc-blue); }
+.pc-topbar-rule {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, var(--pc-border), var(--pc-blue) 55%);
+  opacity: 0.85;
+}
+.pc-stats-above {
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--pc-surface2);
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+}
+.pc-stats-above-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.45rem;
+}
+.pc-stats-above-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.pc-refresh-btn {
+  font-family: "DM Mono", monospace;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.4rem 0.65rem;
+  border-radius: 4px;
+  border: 1px solid var(--pc-border);
+  background: var(--pc-surface);
+  color: var(--pc-ink2);
+  cursor: pointer;
+}
+.pc-refresh-btn:hover {
+  background: var(--pc-bg);
+  border-color: var(--pc-gold);
+  color: var(--pc-ink);
+}
+.pc-stats-above-title {
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pc-ink3);
+}
+.pc-svg-scroll {
+  overflow-x: auto;
+  width: 100%;
+  background: var(--pc-bg);
+  border-radius: 4px;
+  border: 1px solid var(--pc-border);
+}
+.pc-svg {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  touch-action: none;
+}
+.pc-orient-block {
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.65rem 0.45rem;
+  background: var(--pc-surface2);
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+}
+.pc-orient-block[hidden] {
+  display: none !important;
+}
+.pc-orient-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.pc-orient-title {
+  font-family: "DM Mono", monospace;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pc-ink3);
+}
+.pc-orient-current {
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: 0.78rem;
+  color: var(--pc-blue);
+}
+.pc-orient-rail-wrap {
+  position: relative;
+  height: 28px;
+  margin: 0 2px;
+}
+.pc-orient-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--pc-border);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.pc-orient-notch {
+  position: absolute;
+  width: 1px;
+  height: 10px;
+  top: 50%;
+  margin-top: -5px;
+  background: var(--pc-ink4);
+  transform: translateX(-50%);
+  opacity: 0.85;
+}
+.pc-orient-slider {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+.pc-orient-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pc-blue);
+  border: 2px solid var(--pc-surface);
+  box-shadow: 0 0 0 1px var(--pc-border);
+}
+.pc-orient-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pc-blue);
+  border: 2px solid var(--pc-surface);
+  box-shadow: 0 0 0 1px var(--pc-border);
+}
+.pc-orient-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  background: transparent;
+}
+.pc-orient-slider::-moz-range-track {
+  height: 2px;
+  background: transparent;
+}
+.pc-orient-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.15rem;
+  padding: 0 4px 0.15rem;
+  font-family: "DM Mono", monospace;
+  font-size: 0.58rem;
+  color: var(--pc-ink4);
+  text-align: center;
+}
+.pc-orient-ticks .pc-orient-tick {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pc-orient-ticks .pc-orient-tick.is-active {
+  color: var(--pc-blue);
+  font-weight: 600;
+}
+.pc-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 0.65rem;
+  font-family: "DM Mono", monospace;
+  font-size: 0.65rem;
+  color: var(--pc-ink3);
+}
+.pc-legend-swatches { display: flex; flex-wrap: wrap; gap: 0.5rem 0.85rem; align-items: center; }
+.pc-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pc-swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--pc-border); }
+.pc-hint { flex: 1 1 auto; text-align: right; font-style: italic; color: var(--pc-ink4); letter-spacing: 0.04em; }
+.pc-reset-btn {
+  font-family: "DM Mono", monospace;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid var(--pc-gold);
+  background: var(--pc-surface2);
+  color: var(--pc-ink);
+  cursor: pointer;
+}
+.pc-reset-btn:hover { background: #e8e4dc; }
+.pc-stats-above .pc-count-pill {
+  margin-top: 0;
+}
+.pc-count-pill {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--pc-surface2);
+  border: 1px solid var(--pc-border);
+  font-family: "DM Mono", monospace;
+  font-size: 0.68rem;
+  color: var(--pc-ink2);
+}
+.pc-count-pill--sm { margin-top: 0; font-size: 0.6rem; }
+.pc-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0;
+}
+.pc-stat-box {
+  background: var(--pc-surface2);
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  padding: 0.65rem 0.75rem;
+}
+.pc-stat-num {
+  font-family: "Syne", sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--pc-ink);
+}
+.pc-stat-lab {
+  font-family: "DM Mono", monospace;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pc-ink4);
+  margin-top: 0.2rem;
+}
+.pc-results-card {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--pc-bg);
+  border: 1px solid var(--pc-border);
+  border-radius: 6px;
+}
+.pc-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.pc-results-title {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--pc-ink);
+}
+.pc-results-list { max-height: 420px; overflow-y: auto; }
+.pc-result-row {
+  display: grid;
+  grid-template-columns: 4px minmax(0,1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--pc-border);
+}
+.pc-result-row:last-child { border-bottom: none; }
+.pc-result-strip { width: 4px; height: 36px; border-radius: 2px; align-self: center; }
+.pc-result-main { min-width: 0; }
+.pc-result-title {
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--pc-ink);
+  line-height: 1.25;
+}
+.pc-result-sub {
+  font-family: "DM Mono", monospace;
+  font-size: 0.62rem;
+  color: var(--pc-ink3);
+  margin-top: 0.15rem;
+}
+.pc-result-pills { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.35rem; }
+.pc-badge {
+  font-family: "DM Mono", monospace;
+  font-size: 0.55rem;
+  padding: 0.12rem 0.35rem;
+  border-radius: 3px;
+  border: 1px solid var(--pc-border);
+  background: var(--pc-surface);
+}
+.pc-result-right { text-align: right; }
+.pc-big-metric {
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--pc-ink);
+}
+.pc-pass-tag {
+  margin-top: 0.25rem;
+  font-family: "DM Mono", monospace;
+  font-size: 0.55rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.pc-pass-tag.ok { color: var(--pc-green); }
+.pc-pass-tag.no { color: var(--pc-red); }
+.pc-placeholder { color: var(--pc-ink3); font-size: 0.8rem; padding: 0.5rem 0; }
+.pc-photo-section { margin-top: 1rem; }
+.pc-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  max-height: none;
+}
+.pc-photo-item {
+  --pc-photo-ease: cubic-bezier(0.33, 1, 0.68, 1);
+  --pc-photo-dur: 0.72s;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  overflow: hidden;
+  transform-origin: center center;
+  transform: scale(1);
+  opacity: 1;
+  filter: grayscale(0) brightness(1);
+  box-shadow: 0 1px 2px rgba(28, 24, 20, 0.04);
+  transition:
+    opacity var(--pc-photo-dur) var(--pc-photo-ease),
+    transform calc(var(--pc-photo-dur) * 0.92) var(--pc-photo-ease),
+    filter calc(var(--pc-photo-dur) * 0.88) cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow calc(var(--pc-photo-dur) * 0.75) ease,
+    border-color calc(var(--pc-photo-dur) * 0.75) ease;
+}
+.pc-photo-item.pc-photo-hidden {
+  opacity: 0.14;
+  filter: grayscale(1) brightness(0.88);
+  transform: scale(0.935);
+  box-shadow: none;
+  border-color: rgba(208, 201, 188, 0.45);
+  pointer-events: none;
+}
+.pc-photo-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  background: var(--pc-surface2);
+}
+.pc-photo-cap {
+  font-family: "DM Mono", monospace;
+  font-size: 0.55rem;
+  line-height: 1.35;
+  color: var(--pc-ink3);
+  padding: 0.35rem 0.4rem 0.45rem;
+  border-top: 1px solid var(--pc-border);
+  transition:
+    opacity calc(var(--pc-photo-dur) * 0.85) var(--pc-photo-ease),
+    color calc(var(--pc-photo-dur) * 0.85) ease;
+}
+.pc-photo-item.pc-photo-hidden .pc-photo-cap {
+  opacity: 0.35;
+  color: var(--pc-ink4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-photo-item,
+  .pc-photo-item img,
+  .pc-photo-cap {
+    transition-duration: 0.08s !important;
+    transition-timing-function: linear !important;
+  }
+}
+</style>
+<script type="text/plain" id="pc-embed-b64" hidden>__PC_EMBED_B64__</script>
+<script>
+(function parallelCoordsIIFE() {
+  const AXIS = __AXIS_CONFIG__;
+  const PRIMARY_KEY = "OUT:sDA";
+  const SECOND_KEY = "OUT:ASE";
+  const LEED_SDA = 55;
+  const LEED_ASE = 20;
+  const fmtMap = {
+    int: (v) => String(Math.round(Number(v))),
+    float1: (v) => Number(v).toFixed(1),
+    float2: (v) => Number(v).toFixed(2),
+    pct: (v) => Math.round(Number(v)) + "%",
+    id: (v) => String(v),
+  };
+  /** Wider axis brush column + thick invisible strokes so lines are easy to grab */
+  const BRUSH_HALF = 28;
+  const BRUSH_W = BRUSH_HALF * 2;
+  const LINE_HIT_STROKE = 18;
+  const BRUSH_DRAG_CLEAR_PX = 14;
+
+  let rawData = [];
+  let xScale = null;
+  let yScales = new Map();
+  /** Right inset fits threshold label past last axis (~ASE); bottom clears tick labels below plot */
+  let margin = { top: 30, right: 56, bottom: 22, left: 32 };
+  let plotH = 158;
+  let width = 560;
+  let brushState = {};
+  let selectedId = null;
+  let brushRectsG = null;
+  let rowsG = null;
+  let brushRegionG = null;
+  let svg = null;
+  let __built = false;
+  /** 0 = All façades; 1+ indexes into orientationChoices */
+  let orientSliderIndex = 0;
+  let orientationChoices = ["All"];
+
+  function parseRow(d) {
+    const o = { ...d };
+    for (const ax of AXIS) {
+      if (ax.kind === "num") {
+        const v = o[ax.key];
+        if (v === "" || v == null) o[ax.key] = null;
+        else o[ax.key] = +v;
+      }
+    }
+    if (o["OUT:sDA"] === "") o["OUT:sDA"] = null;
+    else if (o["OUT:sDA"] != null) o["OUT:sDA"] = +o["OUT:sDA"];
+    if (o["OUT:ASE"] === "") o["OUT:ASE"] = null;
+    else if (o["OUT:ASE"] != null) o["OUT:ASE"] = +o["OUT:ASE"];
+    return o;
+  }
+
+  function axisValue(d, ax) {
+    return d[ax.key];
+  }
+
+  function yPixel(ax, d) {
+    const v = axisValue(d, ax);
+    const ys = yScales.get(ax.key);
+    if (ax.kind === "num") {
+      if (v == null || Number.isNaN(v)) return null;
+      return ys(v);
+    }
+    if (v == null || v === "") return null;
+    return ys(v);
+  }
+
+  function normNum(ax, v) {
+    if (v == null || Number.isNaN(v)) return 0.5;
+    const [a, b] = ax.domain;
+    const t = (Number(v) - a) / (b - a || 1);
+    return Math.max(0, Math.min(1, t));
+  }
+
+  function axisLineColor(ax, d) {
+    const v = axisValue(d, ax);
+    if (ax.kind === "cat") return "#b8b0a4";
+    const t = normNum(ax, v);
+    if (ax.colorMode === "in_depth") {
+      return d3.interpolateRgb("#1d6b45", "#c49a2e")(t);
+    }
+    if (ax.colorMode === "out_high_good") {
+      return d3.interpolateRgb("#a02828", "#1b7d4d")(t);
+    }
+    if (ax.colorMode === "out_low_good") {
+      return d3.interpolateRgb("#1b7d4d", "#a02828")(t);
+    }
+    if (ax.colorMode === "in_lerp") {
+      return d3.interpolateRgb("#b5aea2", "#4a4338")(t);
+    }
+    return d3.interpolateRgb("#8a8278", "#3d3830")(t);
+  }
+
+  function tierColor(d) {
+    const sda = d[PRIMARY_KEY];
+    const ase = d[SECOND_KEY];
+    if (sda == null || ase == null) return "#9e9488";
+    const pass = sda >= LEED_SDA && ase <= LEED_ASE;
+    if (pass) return "#1a6b42";
+    if (sda >= LEED_SDA) return "#c9a227";
+    return "#8b2020";
+  }
+
+  function pillColorForAxis(ax, v) {
+    if (ax.key === PRIMARY_KEY && v != null) {
+      const t = normNum(ax, v);
+      return d3.interpolateRgb("#8b2020", "#1a6b42")(t);
+    }
+    if (ax.key === SECOND_KEY && v != null) {
+      const [hi, lo] = [0, 40];
+      const t = 1 - (Number(v) - lo) / (hi - lo || 1);
+      return d3.interpolateRgb("#1a6b42", "#8b2020")(Math.max(0, Math.min(1, t)));
+    }
+    return "#ede9e1";
+  }
+
+  function passesBrushes(d) {
+    for (const ax of AXIS) {
+      if (ax.kind !== "num") continue;
+      const br = brushState[ax.key];
+      if (!br) continue;
+      const v = axisValue(d, ax);
+      if (v == null || Number.isNaN(v)) return false;
+      const lo = Math.min(br[0], br[1]);
+      const hi = Math.max(br[0], br[1]);
+      if (v < lo || v > hi) return false;
+    }
+    return true;
+  }
+
+  function passesOrientationFilter(d) {
+    if (orientSliderIndex <= 0) return true;
+    const want = orientationChoices[orientSliderIndex];
+    return String(d["IN:Orientation"] || "") === String(want);
+  }
+
+  function activeBrushCount() {
+    return Object.keys(brushState).length;
+  }
+
+  function rowPassesForDisplay(d) {
+    if (!passesOrientationFilter(d)) return false;
+    if (activeBrushCount() === 0) return true;
+    return passesBrushes(d);
+  }
+
+  /** Longer horizontal Bézier handles → gentler S-curves between axes */
+  function segmentPath(x1, y1, x2, y2) {
+    const dx = (x2 - x1) * 0.52;
+    return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+  }
+
+  const LINE_STYLE_DUR_MS = 260;
+
+  /**
+   * Emphasis via opacity + saturation + width; keep segment gradients (do not overwrite stroke).
+   * @param {boolean} [animate=true] Set false during active axis-brush drag for snappy feedback
+   */
+  function updateLineStyles(animate) {
+    if (!rowsG) return;
+    const useMotion = animate !== false;
+    const dur = useMotion ? LINE_STYLE_DUR_MS : 0;
+    const easeFn = d3.easeCubicOut;
+    const selId = selectedId;
+    const hasBrush = activeBrushCount() > 0;
+    rowsG.selectAll("g.pc-row").each(function (d) {
+      const orientOk = passesOrientationFilter(d);
+      const pass = passesBrushes(d);
+      const inBrush = !hasBrush || pass;
+      const active = orientOk && inBrush;
+      const isSel = selId && String(d.config_id) === String(selId);
+
+      let opacity;
+      let sw;
+      let filt;
+      if (!orientOk) {
+        opacity = 0.055;
+        sw = 0.7;
+        filt = "saturate(0.12) brightness(1.12)";
+      } else if (isSel && active) {
+        opacity = 1;
+        sw = 2.38;
+        filt = "saturate(1.08) drop-shadow(0 0 6px rgba(30, 63, 110, 0.38))";
+      } else if (active && hasBrush) {
+        opacity = 0.93;
+        sw = 1.58;
+        filt = "saturate(1)";
+      } else if (active) {
+        opacity = 0.3;
+        sw = 1.05;
+        filt = "saturate(0.66)";
+      } else {
+        opacity = 0.075;
+        sw = 0.76;
+        filt = "saturate(0.14) brightness(1.08)";
+      }
+
+      const g = d3.select(this);
+      const paths = g.selectAll("path:not(.pc-row-hit)");
+      g.interrupt();
+      paths.interrupt();
+      if (dur > 0) {
+        g.transition()
+          .duration(dur)
+          .ease(easeFn)
+          .style("opacity", String(opacity))
+          .style("filter", filt);
+        paths.transition().duration(dur).ease(easeFn).attr("stroke-width", String(sw));
+      } else {
+        g.style("opacity", String(opacity)).style("filter", filt);
+        paths.attr("stroke-width", String(sw));
+      }
+    });
+    if (selId) {
+      rowsG
+        .selectAll("g.pc-row")
+        .filter((d) => String(d.config_id) === String(selId))
+        .raise();
+    }
+  }
+
+  function brushedSubset() {
+    return rawData.filter((d) => rowPassesForDisplay(d));
+  }
+
+  function updateStatsAndLists() {
+    const sub = brushedSubset();
+    const total = rawData.length;
+    const pill = document.getElementById("pc-count-pill");
+    if (pill) pill.textContent = sub.length + " / " + total + " brushed";
+    const sdaVals = sub.map((d) => d[PRIMARY_KEY]).filter((v) => v != null && !Number.isNaN(v));
+    const aseVals = sub.map((d) => d[SECOND_KEY]).filter((v) => v != null && !Number.isNaN(v));
+    const best = sdaVals.length ? Math.max(...sdaVals) : null;
+    const worst = sdaVals.length ? Math.min(...sdaVals) : null;
+    const avgP = sdaVals.length ? d3.mean(sdaVals) : null;
+    const avgS = aseVals.length ? d3.mean(aseVals) : null;
+    const dash = "---";
+    const fmtPct = (x) => (x == null ? dash : Math.round(x) + "%");
+    const grid = document.getElementById("pc-stats-grid");
+    if (grid) {
+      grid.innerHTML = [
+        ["Best sDA", fmtPct(best), "BEST SDA"],
+        ["Worst sDA", fmtPct(worst), "WORST SDA"],
+        ["Avg sDA", avgP == null ? dash : avgP.toFixed(1) + "%", "AVG PRIMARY"],
+        ["Avg ASE", avgS == null ? dash : avgS.toFixed(1) + "%", "AVG SECONDARY"],
+      ]
+        .map(
+          ([t, v, lab]) =>
+            `<div class="pc-stat-box"><div class="pc-stat-num">${v}</div><div class="pc-stat-lab">${lab}</div></div>`
+        )
+        .join("");
+    }
+    const rc = document.getElementById("pc-results-count");
+    const rl = document.getElementById("pc-results-list");
+    const sorted = [...sub]
+      .filter((d) => d[PRIMARY_KEY] != null)
+      .sort((a, b) => b[PRIMARY_KEY] - a[PRIMARY_KEY])
+      .slice(0, 15);
+    if (rc) rc.textContent = String(sorted.length);
+    if (rl) {
+      const noAxisBrush = activeBrushCount() === 0;
+      if (!noAxisBrush && !sorted.length) {
+        rl.innerHTML =
+          '<p class="pc-placeholder">No runs match the axis brushes.</p>';
+      } else if (noAxisBrush && orientSliderIndex > 0 && !sorted.length) {
+        rl.innerHTML =
+          '<p class="pc-placeholder">No runs for this façade in view.</p>';
+      } else if (!sorted.length) {
+        rl.innerHTML = '<p class="pc-placeholder">No rows with sDA in view.</p>';
+      } else {
+        const esc = (s) =>
+          String(s == null ? "" : s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        rl.innerHTML = sorted
+          .map((d) => {
+            const strip = tierColor(d);
+            const title = [
+              d["IN:Orientation"],
+              d["IN:UnitDepth"] + "′",
+              "shade " + d["IN:ShadingDepthFt"],
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const subl = [
+              d["IN:GlazingProduct"],
+              "VT " + fmtMap.float2(d["IN:GlazingVT"]),
+            ].join(" · ");
+            const sda = d[PRIMARY_KEY];
+            const ase = d[SECOND_KEY];
+            const pass = sda >= LEED_SDA && ase <= LEED_ASE;
+            const outAxes = AXIS.filter((a) => a.type === "out");
+            const pills = outAxes
+              .map((ax) => {
+                const vv = d[ax.key];
+                const bg = pillColorForAxis(ax, vv);
+                const fg = "#1c1814";
+                const txt =
+                  ax.fmt === "pct"
+                    ? fmtMap.pct(vv)
+                    : fmtMap.float1(vv);
+                return `<span class="pc-badge" style="background:${bg};color:${fg}">${ax.label} ${txt}</span>`;
+              })
+              .join("");
+            return `<div class="pc-result-row">
+  <div class="pc-result-strip" style="background:${strip}"></div>
+  <div class="pc-result-main">
+    <div class="pc-result-title">${esc(title)}</div>
+    <div class="pc-result-sub">${esc(subl)}</div>
+    <div class="pc-result-pills">${pills}</div>
+  </div>
+  <div class="pc-result-right">
+    <div class="pc-big-metric">${fmtMap.pct(sda)}</div>
+    <div class="pc-pass-tag ${pass ? "ok" : "no"}">${pass ? "LEED PASS" : "NOT MET"}</div>
+  </div>
+</div>`;
+          })
+          .join("");
+      }
+    }
+    const pg = document.getElementById("pc-photo-grid");
+    const pc = document.getElementById("pc-photo-count");
+    if (pg) {
+      if (pc) pc.textContent = sub.length + " / " + rawData.length;
+      pg.querySelectorAll(".pc-photo-item").forEach((el) => {
+        const id = el.getAttribute("data-cid");
+        const d = rawData.find((r) => String(r.config_id) === id);
+        const show = d && rowPassesForDisplay(d);
+        el.classList.toggle("pc-photo-hidden", !show);
+      });
+      reorderPhotoGridFilteredFirst();
+    }
+  }
+
+  /** In-grid runs matching the current filter first; others follow in original matrix order. */
+  function reorderPhotoGridFilteredFirst() {
+    const pg = document.getElementById("pc-photo-grid");
+    if (!pg) return;
+    const items = Array.from(pg.querySelectorAll(".pc-photo-item"));
+    if (items.length < 2) return;
+    items.sort((a, b) => {
+      const cidA = a.getAttribute("data-cid");
+      const cidB = b.getAttribute("data-cid");
+      const da = rawData.find((r) => String(r.config_id) === cidA);
+      const db = rawData.find((r) => String(r.config_id) === cidB);
+      const ma = !!(da && rowPassesForDisplay(da));
+      const mb = !!(db && rowPassesForDisplay(db));
+      if (ma !== mb) return ma ? -1 : 1;
+      const ia = parseInt(a.getAttribute("data-row-index"), 10);
+      const ib = parseInt(b.getAttribute("data-row-index"), 10);
+      return (Number.isFinite(ia) ? ia : 0) - (Number.isFinite(ib) ? ib : 0);
+    });
+    items.forEach((el) => pg.appendChild(el));
+  }
+
+  /** Y-range to pixel [top, height] for the current axis brush. */
+  function brushYRangeForAxis(ax) {
+    if (ax.kind !== "num" || !brushState[ax.key]) return null;
+    const ys = yScales.get(ax.key);
+    const br = brushState[ax.key];
+    const dLo = Math.min(br[0], br[1]);
+    const dHi = Math.max(br[0], br[1]);
+    const pLo = ys(dLo);
+    const pHi = ys(dHi);
+    const top = Math.min(pLo, pHi);
+    const h = Math.max(1, Math.abs(pHi - pLo));
+    return { top, h, dLo, dHi };
+  }
+
+  /**
+   * Full-width column (between axis step centers) so the selected band reads as a section
+   * behind the polylines. Pointer-events none so line picking is unchanged.
+   */
+  function updateAxisSelectionBands() {
+    if (!brushRegionG || !xScale) return;
+    brushRegionG.selectAll("rect.pc-axis-selection-band").remove();
+    const step = xScale.step();
+    const bandW = Number.isFinite(step) && step > 0 ? step : (width - margin.left - margin.right) / Math.max(1, AXIS.length);
+    for (const ax of AXIS) {
+      if (ax.kind !== "num" || !brushState[ax.key]) continue;
+      const box = brushYRangeForAxis(ax);
+      if (!box) continue;
+      const x = xScale(ax.key);
+      const r = brushRegionG
+        .append("rect")
+        .attr("class", "pc-axis-selection-band")
+        .attr("x", x - bandW / 2)
+        .attr("y", box.top)
+        .attr("width", bandW)
+        .attr("height", box.h)
+        .attr("fill", "rgba(30, 63, 110, 0.085)")
+        .attr("stroke", "rgba(30, 63, 110, 0.45)")
+        .attr("stroke-width", 1.2)
+        .attr("rx", 3)
+        .attr("pointer-events", "none");
+      const fmt = fmtMap[ax.fmt] || fmtMap.float2;
+      const tip = ax.label + ": " + fmt(box.dLo) + " – " + fmt(box.dHi);
+      r.append("title").text(tip);
+    }
+  }
+
+  function syncBrushValueLabels() {
+    if (!brushRectsG) return;
+    for (const ax of AXIS) {
+      if (ax.kind !== "num") continue;
+      const g = brushRectsG
+        .selectAll("g")
+        .filter(function () {
+          return this.getAttribute("data-axis") === ax.key;
+        });
+      g.selectAll("text.brush-value-label").remove();
+      if (!g.node() || !brushState[ax.key]) continue;
+      const box = brushYRangeForAxis(ax);
+      if (!box) continue;
+      const fmt = fmtMap[ax.fmt] || fmtMap.float2;
+      g.append("text")
+        .attr("class", "brush-value-label")
+        .attr("x", BRUSH_HALF + 3)
+        .attr("y", box.top + 5)
+        .attr("fill", "rgba(30, 63, 110, 0.9)")
+        .style("font-family", '"DM Mono",monospace')
+        .style("font-size", "5.5px")
+        .attr("pointer-events", "none")
+        .text(fmt(box.dLo));
+      g.append("text")
+        .attr("class", "brush-value-label")
+        .attr("x", BRUSH_HALF + 3)
+        .attr("y", box.top + box.h - 1)
+        .attr("dominant-baseline", "ideographic")
+        .attr("fill", "rgba(30, 63, 110, 0.9)")
+        .style("font-family", '"DM Mono",monospace')
+        .style("font-size", "5.5px")
+        .attr("pointer-events", "none")
+        .text(fmt(box.dHi));
+    }
+  }
+
+  function buildChart() {
+    const root = document.getElementById("pc-svg");
+    if (!root || typeof d3 === "undefined") return;
+    d3.select(root).selectAll("*").remove();
+    svg = d3.select(root);
+    const keys = AXIS.map((a) => a.key);
+    const perAxisPx = 118;
+    const minChartW = margin.left + margin.right + keys.length * perAxisPx;
+    const scrollEl = root.parentElement;
+    const parentW = scrollEl ? scrollEl.clientWidth : 900;
+    const w = Math.max(minChartW, parentW || minChartW);
+    width = w;
+    const totalH = margin.top + plotH + margin.bottom;
+    svg
+      .attr("width", width)
+      .attr("height", totalH)
+      .attr("overflow", "visible");
+    xScale = d3
+      .scalePoint()
+      .domain(keys)
+      .range([margin.left, width - margin.right])
+      .padding(0.06);
+    yScales = new Map();
+    for (const ax of AXIS) {
+      if (ax.kind === "num") {
+        const [a, b] = ax.domain;
+        yScales.set(
+          ax.key,
+          d3.scaleLinear().domain([a, b]).range([margin.top + plotH, margin.top])
+        );
+      } else {
+        yScales.set(
+          ax.key,
+          d3
+            .scalePoint()
+            .domain(ax.domain)
+            .range([margin.top + plotH, margin.top])
+            .padding(0.3)
+        );
+      }
+    }
+    const defs = svg.append("defs");
+    const gAxes = svg.append("g").attr("class", "pc-axes");
+    brushRegionG = svg.append("g").attr("class", "pc-brush-bands");
+    rowsG = svg.append("g").attr("class", "pc-rows");
+    brushRectsG = svg.append("g").attr("class", "pc-brushes");
+
+    for (const ax of AXIS) {
+      const x = xScale(ax.key);
+      const g = gAxes.append("g").attr("transform", `translate(${x},0)`);
+      g.append("line")
+        .attr("x1", 0)
+        .attr("x2", 0)
+        .attr("y1", margin.top)
+        .attr("y2", margin.top + plotH)
+        .attr("stroke", "#c4bcb0")
+        .attr("stroke-width", 1.5);
+      const tag = ax.type === "in" ? "INPUT" : "OUTPUT";
+      const tagColor = ax.type === "in" ? "#6b6055" : "#1e3f6e";
+      g.append("text")
+        .attr("text-anchor", "middle")
+        .attr("y", margin.top - 20)
+        .attr("fill", tagColor)
+        .style("font-family", '"DM Mono",monospace')
+        .style("font-size", "6.5px")
+        .style("letter-spacing", "1px")
+        .text(tag);
+      g.append("text")
+        .attr("text-anchor", "middle")
+        .attr("y", margin.top - 6)
+        .attr("fill", ax.type === "in" ? "#3a342d" : "#1e3f6e")
+        .style("font-family", '"DM Mono",monospace')
+        .style("font-size", "10px")
+        .text(ax.label);
+      const fmt = fmtMap[ax.fmt] || fmtMap.float2;
+      if (ax.kind === "num") {
+        const ys = yScales.get(ax.key);
+        for (const tv of ax.ticks) {
+          const yy = ys(tv);
+          g.append("line")
+            .attr("x1", -3)
+            .attr("x2", 0)
+            .attr("y1", yy)
+            .attr("y2", yy)
+            .attr("stroke", "#c4bcb0");
+          g.append("text")
+            .attr("x", -5)
+            .attr("y", yy)
+            .attr("text-anchor", "end")
+            .attr("dominant-baseline", "middle")
+            .style("font-family", '"DM Mono",monospace')
+            .style("font-size", "7.5px")
+            .attr("fill", "#6b6055")
+            .text(fmt(tv));
+        }
+        if (ax.threshold != null) {
+          const ty = ys(ax.threshold);
+          g.append("line")
+            .attr("x1", -28)
+            .attr("x2", 28)
+            .attr("y1", ty)
+            .attr("y2", ty)
+            .attr("stroke", "#1e3f6e")
+            .attr("stroke-opacity", 0.5)
+            .attr("stroke-dasharray", "3,3");
+          if (ax.thresholdLabel) {
+            g.append("text")
+              .attr("x", 32)
+              .attr("y", ty)
+              .attr("dominant-baseline", "middle")
+              .style("font-family", '"DM Mono",monospace')
+              .style("font-size", "6.5px")
+              .attr("fill", "#1e3f6e")
+              .attr("opacity", 0.75)
+              .text(ax.thresholdLabel);
+          }
+        }
+      } else {
+        const ys = yScales.get(ax.key);
+        for (const cat of ax.domain) {
+          const yy = ys(cat);
+          if (yy == null) continue;
+          g.append("text")
+            .attr("x", -5)
+            .attr("y", yy)
+            .attr("text-anchor", "end")
+            .attr("dominant-baseline", "middle")
+            .style("font-family", '"DM Mono",monospace')
+            .style("font-size", "7.5px")
+            .attr("fill", "#6b6055")
+            .text(String(cat));
+        }
+      }
+    }
+
+    const svgNode = svg.node();
+
+    function onRowHitClick(evt) {
+      evt.stopPropagation();
+      const cur = d3.select(this.parentNode).datum();
+      selectedId =
+        selectedId && String(selectedId) === String(cur.config_id)
+          ? null
+          : cur.config_id;
+      updateLineStyles(true);
+    }
+
+    rawData.forEach((d, rowIdx) => {
+      const gid = "pcg-" + rowIdx + "-" + String(d.config_id || rowIdx).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const rg = rowsG.append("g").attr("class", "pc-row").datum(d).attr("data-cid", d.config_id);
+      rg.style("cursor", "pointer");
+      for (let i = 0; i < AXIS.length - 1; i++) {
+        const ax1 = AXIS[i];
+        const ax2 = AXIS[i + 1];
+        const x1 = xScale(ax1.key);
+        const x2 = xScale(ax2.key);
+        const y1 = yPixel(ax1, d);
+        const y2 = yPixel(ax2, d);
+        if (y1 == null || y2 == null) continue;
+        const c1 = axisLineColor(ax1, d);
+        const c2 = axisLineColor(ax2, d);
+        const gradId = gid + "-s" + i;
+        const grad = defs
+          .append("linearGradient")
+          .attr("id", gradId)
+          .attr("gradientUnits", "userSpaceOnUse")
+          .attr("x1", x1)
+          .attr("x2", x2)
+          .attr("y1", 0)
+          .attr("y2", 0);
+        grad.append("stop").attr("offset", "0%").attr("stop-color", c1);
+        grad.append("stop").attr("offset", "100%").attr("stop-color", c2);
+        const dPath = segmentPath(x1, y1, x2, y2);
+        rg.append("path")
+          .attr("d", dPath)
+          .attr("fill", "none")
+          .attr("stroke", `url(#${gradId})`)
+          .attr("stroke-width", 1.45)
+          .attr("stroke-linecap", "round")
+          .attr("stroke-linejoin", "round")
+          .attr("shape-rendering", "geometricPrecision");
+        rg.append("path")
+          .attr("class", "pc-row-hit")
+          .attr("d", dPath)
+          .attr("fill", "none")
+          .attr("stroke", "transparent")
+          .attr("stroke-width", LINE_HIT_STROKE)
+          .attr("stroke-linecap", "round")
+          .style("pointer-events", "stroke")
+          .on("click", onRowHitClick);
+      }
+    });
+
+    for (const ax of AXIS) {
+      if (ax.kind !== "num") continue;
+      const x = xScale(ax.key);
+      const brG = brushRectsG.append("g").attr("data-axis", ax.key).attr("transform", `translate(${x},0)`);
+      const ys = yScales.get(ax.key);
+      const drag = d3
+        .drag()
+        .clickDistance(10)
+        .on("start", function (event) {
+          const srcEv = event.sourceEvent;
+          if (
+            srcEv &&
+            typeof srcEv.pointerId === "number" &&
+            this.setPointerCapture
+          ) {
+            try {
+              this.setPointerCapture(srcEv.pointerId);
+            } catch (e) {}
+          }
+          d3.select(this).selectAll("rect.brush-rect").remove();
+          const py = d3.pointer(event, svgNode)[1];
+          d3.select(this).attr("data-y0", py);
+          d3.select(this)
+            .append("rect")
+            .attr("class", "brush-rect")
+            .attr("x", -BRUSH_HALF)
+            .attr("width", BRUSH_W)
+            .attr("y", py)
+            .attr("height", 1)
+            .attr("fill", "rgba(184,101,26,0.12)")
+            .attr("stroke", "#b8651a")
+            .attr("stroke-width", 1.5)
+            .attr("rx", 2);
+        })
+        .on("drag", function (event) {
+          const y0 = +d3.select(this).attr("data-y0");
+          const y = d3.pointer(event, svgNode)[1];
+          const top = margin.top;
+          const bot = margin.top + plotH;
+          const a = Math.max(top, Math.min(bot, Math.min(y0, y)));
+          const b = Math.max(top, Math.min(bot, Math.max(y0, y)));
+          d3.select(this)
+            .select("rect.brush-rect")
+            .attr("y", a)
+            .attr("height", Math.max(1, b - a));
+          const d0 = ys.invert(b);
+          const d1 = ys.invert(a);
+          brushState[ax.key] = [d0, d1];
+          updateAxisSelectionBands();
+          syncBrushValueLabels();
+          updateLineStyles(false);
+          updateStatsAndLists();
+        })
+        .on("end", function (event) {
+          const srcEv = event.sourceEvent;
+          if (
+            srcEv &&
+            typeof srcEv.pointerId === "number" &&
+            this.releasePointerCapture
+          ) {
+            try {
+              this.releasePointerCapture(srcEv.pointerId);
+            } catch (e) {}
+          }
+          const y0 = +d3.select(this).attr("data-y0");
+          const y1 = d3.pointer(event, svgNode)[1];
+          if (Math.abs(y1 - y0) < BRUSH_DRAG_CLEAR_PX) {
+            d3.select(this).selectAll("rect.brush-rect").remove();
+            d3.select(this).selectAll("text.brush-value-label").remove();
+            delete brushState[ax.key];
+          }
+          updateAxisSelectionBands();
+          syncBrushValueLabels();
+          updateLineStyles(true);
+          updateStatsAndLists();
+        });
+      brG
+        .append("rect")
+        .attr("class", "pc-brush-target")
+        .attr("x", -BRUSH_HALF)
+        .attr("y", margin.top)
+        .attr("width", BRUSH_W)
+        .attr("height", plotH)
+        .attr("fill", "transparent")
+        .style("cursor", "ns-resize")
+        .call(drag);
+    }
+    restoreBrushVisuals();
+    updateLineStyles(false);
+    updateStatsAndLists();
+    __built = true;
+  }
+
+  function restoreBrushVisuals() {
+    if (!brushRectsG || !xScale) return;
+    updateAxisSelectionBands();
+    for (const ax of AXIS) {
+      if (ax.kind !== "num" || !brushState[ax.key]) continue;
+      const box = brushYRangeForAxis(ax);
+      if (!box) continue;
+      const g = brushRectsG
+        .selectAll("g")
+        .filter(function () {
+          return this.getAttribute("data-axis") === ax.key;
+        });
+      if (!g.node()) continue;
+      g.selectAll("rect.brush-rect").remove();
+      g.append("rect")
+        .attr("class", "brush-rect")
+        .attr("x", -BRUSH_HALF)
+        .attr("width", BRUSH_W)
+        .attr("y", box.top)
+        .attr("height", box.h)
+        .attr("fill", "rgba(184,101,26,0.12)")
+        .attr("stroke", "#b8651a")
+        .attr("stroke-width", 1.5)
+        .attr("rx", 2);
+    }
+    syncBrushValueLabels();
+  }
+
+  function updateOrientLabel() {
+    const el = document.getElementById("pc-orient-current");
+    if (!el) return;
+    el.textContent = orientationChoices[orientSliderIndex] || "All";
+  }
+
+  function paintOrientNotches() {
+    const rail = document.getElementById("pc-orient-rail");
+    if (!rail) return;
+    const m = orientationChoices.length - 1;
+    if (m <= 0) {
+      rail.innerHTML = "";
+      return;
+    }
+    rail.innerHTML = orientationChoices
+      .map((_, i) => {
+        const pct = (100 * i) / m;
+        return `<span class="pc-orient-notch" style="left:${pct}%"></span>`;
+      })
+      .join("");
+  }
+
+  function updateOrientTickMarks() {
+    const ticks = document.getElementById("pc-orient-ticks");
+    if (!ticks) return;
+    ticks.innerHTML = orientationChoices
+      .map((label, i) => {
+        const active = i === orientSliderIndex ? " is-active" : "";
+        const text = label === "All" ? "All" : label;
+        return `<span class="pc-orient-tick${active}" data-i="${i}">${text}</span>`;
+      })
+      .join("");
+  }
+
+  function setupOrientationSlider() {
+    const uniq = new Set();
+    for (const r of rawData) {
+      const o = r["IN:Orientation"];
+      if (o != null && String(o) !== "") uniq.add(String(o));
+    }
+    const ors = [...uniq].sort();
+    orientationChoices = ["All", ...ors];
+    const slider = document.getElementById("pc-orient-slider");
+    const blk = document.getElementById("pc-orient-block");
+    if (!slider || !blk) return;
+    const max = orientationChoices.length - 1;
+    if (max <= 0) {
+      blk.hidden = true;
+      orientSliderIndex = 0;
+      return;
+    }
+    blk.hidden = false;
+    slider.min = "0";
+    slider.max = String(max);
+    orientSliderIndex = Math.min(orientSliderIndex, max);
+    slider.value = String(orientSliderIndex);
+    paintOrientNotches();
+    updateOrientLabel();
+    updateOrientTickMarks();
+    slider.oninput = function () {
+      orientSliderIndex = +slider.value;
+      updateOrientLabel();
+      updateOrientTickMarks();
+      updateLineStyles(true);
+      updateStatsAndLists();
+    };
+  }
+
+  /** Previous row’s render path (same order as data.csv / matrix). */
+  function prevIterationImageSrc(idx) {
+    if (idx <= 0) return "";
+    const s = rawData[idx - 1].image_src;
+    return s && String(s).trim() ? s : "";
+  }
+
+  function renderPhotoGrid() {
+    const pg = document.getElementById("pc-photo-grid");
+    if (!pg) return;
+    const esc = (s) =>
+      String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    pg.innerHTML = rawData
+      .map((d, idx) => {
+        let src = (d.image_src && String(d.image_src).trim()) || "";
+        let borrowed = false;
+        if (!src) {
+          src = prevIterationImageSrc(idx);
+          borrowed = !!src;
+        }
+        const cap = [
+          d.config_id,
+          d["IN:Orientation"],
+          d["IN:UnitDepth"] + "′",
+          "sDA " + (d[PRIMARY_KEY] != null ? Math.round(d[PRIMARY_KEY]) + "%" : "—"),
+          "ASE " + (d[SECOND_KEY] != null ? d[SECOND_KEY].toFixed(1) + "%" : "—"),
+        ].join(" · ");
+        const capNote = borrowed ? cap + " · render from prior run" : cap;
+        const img = src
+          ? `<img src="${esc(src)}" alt="" loading="lazy"${
+              borrowed ? ` title="${esc("Thumbnail from previous iteration (no file for this run)")}"` : ""
+            }/>`
+          : `<div style="aspect-ratio:4/3;background:#ede9e1;display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:#9e9488">No image</div>`;
+        return `<div class="pc-photo-item" data-cid="${esc(d.config_id)}" data-row-index="${idx}">${img}<div class="pc-photo-cap">${esc(capNote)}</div></div>`;
+      })
+      .join("");
+  }
+
+  function fillLegend() {
+    const el = document.getElementById("pc-legend-swatches");
+    if (!el) return;
+    const items = [
+      { c: "#2a6f7e", t: "In brush" },
+      { c: "#d4ccc0", t: "Faded" },
+      { c: "#1a6b42", t: "LEED pass" },
+      { c: "#1e3f6e", t: "Selected" },
+    ];
+    el.innerHTML = items
+      .map(
+        (x) =>
+          `<span class="pc-legend-item"><span class="pc-swatch" style="background:${x.c}"></span>${x.t}</span>`
+      )
+      .join("");
+  }
+
+  function parseEmbeddedParallelRows(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const txt = new TextDecoder("utf-8").decode(bytes);
+    return JSON.parse(txt);
+  }
+
+  function loadParallelRows() {
+    const el = document.getElementById("pc-embed-b64");
+    const b64 = el && el.textContent && el.textContent.trim();
+    if (b64) {
+      try {
+        const arr = parseEmbeddedParallelRows(b64);
+        return Promise.resolve(Array.isArray(arr) ? arr.map(parseRow) : []);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    if (typeof d3 === "undefined" || !d3.csv) {
+      return Promise.resolve([]);
+    }
+    return d3.csv("data.csv", parseRow);
+  }
+
+  function initParallelChart() {
+    if (typeof d3 === "undefined") {
+      const root = document.getElementById("pc-root");
+      if (root)
+        root.innerHTML =
+          '<p class="pc-placeholder">D3 failed to load. Check network.</p>';
+      return;
+    }
+    loadParallelRows()
+      .then((rows) => {
+        rawData = rows.filter((r) => r.config_id);
+        if (!rawData.length) {
+          const root = document.getElementById("pc-root");
+          const scroll = root && root.querySelector(".pc-svg-scroll");
+          if (scroll)
+            scroll.innerHTML =
+              '<p class="pc-placeholder" style="padding:1rem">No parallel-coordinates data. Regenerate with _build_lhs200_html.py.</p>';
+          return;
+        }
+        orientSliderIndex = 0;
+        fillLegend();
+        setupOrientationSlider();
+        renderPhotoGrid();
+        buildChart();
+      })
+      .catch((e) => {
+        console.error(e);
+        const root = document.getElementById("pc-root");
+        if (root)
+          root.querySelector(".pc-svg-scroll").innerHTML =
+            '<p class="pc-placeholder" style="padding:1rem">Could not load parallel data. Regenerate with _build_lhs200_html.py.</p>';
+      });
+  }
+
+  function resetAll() {
+    brushState = {};
+    selectedId = null;
+    orientSliderIndex = 0;
+    const s = document.getElementById("pc-orient-slider");
+    if (s) s.value = "0";
+    updateOrientLabel();
+    updateOrientTickMarks();
+    if (brushRectsG) brushRectsG.selectAll("rect.brush-rect").remove();
+    buildChart();
+  }
+
+  document.getElementById("pc-reset")?.addEventListener("click", resetAll);
+  document.getElementById("pc-refresh")?.addEventListener("click", resetAll);
+
+  let resizeT = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => {
+      const p = document.getElementById("panel-parallel");
+      if (p && p.classList.contains("active") && __built) {
+        buildChart();
+      }
+    }, 160);
+  });
+
+  window.__ensureParallelCoords = function () {
+    if (__built && rawData.length) {
+      buildChart();
+      return;
+    }
+    initParallelChart();
+  };
+})();
+</script>
